@@ -1,0 +1,431 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0b1019">
+<title>THEO — Intelligence Platform</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #0b1019;
+  color: #edf3fc;
+  font-family: Inter, Arial, sans-serif;
+}
+
+button, textarea { font: inherit; }
+
+.app {
+  display: flex;
+  min-height: 100vh;
+}
+
+.sidebar {
+  width: 245px;
+  padding: 24px 17px;
+  background: #101722;
+  border-right: 1px solid #263347;
+  display: flex;
+  flex-direction: column;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 45px;
+}
+
+.logo {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: #294564;
+  display: grid;
+  place-items: center;
+  font-size: 23px;
+  font-weight: bold;
+}
+
+.brand-name {
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: 3px;
+}
+
+.small {
+  font-size: 10px;
+  color: #8393a9;
+  letter-spacing: 1px;
+  margin-top: 4px;
+}
+
+.section-label {
+  color: #7889a0;
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  margin: 20px 0 10px;
+}
+
+.nav {
+  padding: 12px;
+  border-radius: 9px;
+  color: #aebdd1;
+  margin-bottom: 5px;
+  cursor: pointer;
+}
+
+.nav.active, .nav:hover {
+  background: #1d2b3e;
+  color: white;
+}
+
+.sidebar-status {
+  margin-top: auto;
+  background: #172536;
+  padding: 14px;
+  border-radius: 12px;
+  font-size: 12px;
+  color: #aab9cc;
+}
+
+.dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #53d6a0;
+  margin-right: 7px;
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.topbar {
+  height: 70px;
+  border-bottom: 1px solid #263347;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 28px;
+}
+
+.topbar-label {
+  color: #aab9cc;
+  font-size: 13px;
+}
+
+.version {
+  color: #8ba9d0;
+  font-size: 11px;
+}
+
+.workspace {
+  width: 100%;
+  max-width: 900px;
+  margin: auto;
+  padding: 45px 25px;
+}
+
+.eyebrow {
+  color: #8bbcff;
+  letter-spacing: 2px;
+  font-size: 11px;
+}
+
+h1 {
+  font-size: clamp(35px, 6vw, 56px);
+  letter-spacing: -2px;
+  margin: 17px 0;
+}
+
+.description {
+  color: #98a9bf;
+  line-height: 1.8;
+  max-width: 600px;
+}
+
+.modules {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 13px;
+  margin: 35px 0;
+}
+
+.module {
+  background: #121e2c;
+  border: 1px solid #293a50;
+  border-radius: 14px;
+  padding: 19px;
+}
+
+.module-icon {
+  font-size: 23px;
+}
+
+.module h3 {
+  margin: 11px 0 6px;
+  font-size: 15px;
+}
+
+.module p {
+  color: #91a1b7;
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.composer {
+  background: #121e2c;
+  border: 1px solid #35465c;
+  border-radius: 15px;
+  padding: 16px;
+}
+
+textarea {
+  width: 100%;
+  min-height: 85px;
+  background: transparent;
+  color: white;
+  border: none;
+  outline: none;
+  resize: vertical;
+  font-size: 15px;
+}
+
+textarea::placeholder {
+  color: #78889e;
+}
+
+.composer-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.hint {
+  font-size: 11px;
+  color: #8292a8;
+}
+
+button {
+  border: none;
+  border-radius: 9px;
+  background: #a9cbfa;
+  color: #101722;
+  padding: 11px 19px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: .5;
+}
+
+.response-area {
+  margin-top: 25px;
+  display: none;
+}
+
+.response-title {
+  font-size: 12px;
+  color: #8bbcff;
+  letter-spacing: 1px;
+  margin-bottom: 12px;
+}
+
+.response {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.8;
+  color: #dce6f5;
+  background: #121e2c;
+  border: 1px solid #293a50;
+  padding: 20px;
+  border-radius: 13px;
+}
+
+.error {
+  color: #ff9c9c;
+}
+
+footer {
+  text-align: center;
+  color: #64758b;
+  font-size: 10px;
+  padding: 22px;
+}
+
+@media(max-width:700px) {
+  .sidebar { display: none; }
+  .topbar { padding: 0 17px; }
+  .workspace { padding: 35px 17px; }
+  .module { padding: 14px; }
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">T</div>
+      <div>
+        <div class="brand-name">THEO</div>
+        <div class="small">INTELLIGENCE SYSTEM</div>
+      </div>
+    </div>
+
+    <div class="section-label">WORKSPACE</div>
+    <div class="nav active">◈ Overview</div>
+    <div class="nav">⌘ Conversations</div>
+    <div class="nav">◇ Research</div>
+    <div class="nav">⌘ Development</div>
+    <div class="nav">◎ Agent workspace</div>
+
+    <div class="section-label">SYSTEM</div>
+    <div class="nav">⚙ Settings</div>
+
+    <div class="sidebar-status">
+      <div><span class="dot"></span>Interface ready</div>
+      <p>THEO Core · Version 0.1.0</p>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-label">THEO / Overview</div>
+      <div class="version">CORE 0.1.0</div>
+    </header>
+
+    <section class="workspace">
+      <div class="eyebrow">INDEPENDENT INTELLIGENCE PLATFORM</div>
+
+      <h1>Think beyond<br>the ordinary.</h1>
+
+      <p class="description">
+        Welcome to THEO. A unified intelligence workspace
+        designed for reasoning, research, development and
+        intelligent task orchestration.
+      </p>
+
+      <div class="modules">
+        <div class="module">
+          <div class="module-icon">◈</div>
+          <h3>Reasoning</h3>
+          <p>Analyze problems and develop structured solutions.</p>
+        </div>
+
+        <div class="module">
+          <div class="module-icon">◎</div>
+          <h3>Research</h3>
+          <p>Explore questions and investigate information.</p>
+        </div>
+
+        <div class="module">
+          <div class="module-icon">⌘</div>
+          <h3>Development</h3>
+          <p>Work with code, technical ideas and projects.</p>
+        </div>
+
+        <div class="module">
+          <div class="module-icon">◇</div>
+          <h3>Agent systems</h3>
+          <p>Plan tasks and prepare controlled workflows.</p>
+        </div>
+      </div>
+
+      <div class="composer">
+        <textarea id="message"
+          placeholder="Describe what you want THEO to think about..."></textarea>
+
+        <div class="composer-bottom">
+          <span class="hint">THEO CORE · TECHNICAL MODE</span>
+          <button id="sendButton" onclick="sendMessage()">Initialize →</button>
+        </div>
+      </div>
+
+      <div class="response-area" id="responseArea">
+        <div class="response-title">THEO RESPONSE</div>
+        <div class="response" id="response"></div>
+      </div>
+    </section>
+
+    <footer>
+      THEO INTELLIGENCE SYSTEM · INDEPENDENT ORCHESTRATION
+    </footer>
+  </main>
+</div>
+
+<script>
+async function sendMessage() {
+  const input = document.getElementById("message");
+  const button = document.getElementById("sendButton");
+  const area = document.getElementById("responseArea");
+  const output = document.getElementById("response");
+
+  const message = input.value.trim();
+
+  if (!message) {
+    input.focus();
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "Processing...";
+  area.style.display = "block";
+  output.classList.remove("error");
+  output.textContent = "THEO is processing your request...";
+
+  try {
+    const result = await fetch("/api/chat", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        message: message,
+        provider: "openai",
+        history: []
+      })
+    });
+
+    const data = await result.json();
+
+    if (!result.ok) {
+      throw new Error(data.error || "Request failed.");
+    }
+
+    output.textContent =
+      data.reply || data.response || "No response received.";
+
+  } catch (error) {
+    output.classList.add("error");
+    output.textContent =
+      "Connection error: " + error.message +
+      "\n\nCheck whether the THEO server is running.";
+  } finally {
+    button.disabled = false;
+    button.textContent = "Initialize →";
+  }
+}
+
+document.getElementById("message").addEventListener("keydown", event => {
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    sendMessage();
+  }
+});
+</script>
+</body>
+</html>
