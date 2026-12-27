@@ -92,11 +92,12 @@ export function setUserDisabled(id, disabled) {
 }
 export function consumeDailyQuota(userId, limit) {
   const day = new Date().toISOString().slice(0, 10);
-  const row = db.prepare("SELECT requests FROM usage WHERE user_id=? AND day=?").get(userId, day);
-  if ((row?.requests || 0) >= limit) return false;
-  db.prepare(`INSERT INTO usage(user_id,day,requests) VALUES(?,?,1)
-    ON CONFLICT(user_id,day) DO UPDATE SET requests=requests+1`).run(userId, day);
-  return true;
+  // Keep the quota check and increment in one SQLite statement so two app
+  // processes sharing the same database cannot both pass the final slot.
+  const result = db.prepare(`INSERT INTO usage(user_id,day,requests) VALUES(?,?,1)
+    ON CONFLICT(user_id,day) DO UPDATE SET requests=requests+1
+    WHERE usage.requests < ? RETURNING requests`).get(userId, day, limit);
+  return Boolean(result);
 }
 export function takeRateLimit(bucket, limit, windowMs) {
   const t = now();
