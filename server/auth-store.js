@@ -57,8 +57,12 @@ export function createUser(email, password, role = "user") {
 }
 
 export function verifyPassword(email, password) {
-  const user = db.prepare("SELECT * FROM users WHERE email=?").get(String(email || "").trim().toLowerCase());
-  if (!user || user.disabled || typeof password !== "string") return null;
+  // Bound password input before running the deliberately expensive scrypt operation.
+  if (typeof password !== "string" || password.length > 200) return null;
+  const normalized = typeof email === "string" ? email.trim().toLowerCase() : "";
+  if (!normalized || normalized.length > 254) return null;
+  const user = db.prepare("SELECT * FROM users WHERE email=?").get(normalized);
+  if (!user || user.disabled) return null;
   const candidate = scryptSync(password, user.salt, 64);
   const expected = Buffer.from(user.password_hash, "hex");
   return candidate.length === expected.length && timingSafeEqual(candidate, expected) ? publicUser(user) : null;

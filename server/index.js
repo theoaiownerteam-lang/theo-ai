@@ -32,6 +32,9 @@ const anthropic = process.env.ANTHROPIC_API_KEY ? new Anthropic({ apiKey: proces
 // Groq accepts the same requests as OpenAI, at a different address.
 const groq = process.env.GROQ_API_KEY ? new OpenAI({ apiKey: process.env.GROQ_API_KEY, baseURL: "https://api.groq.com/openai/v1", ...clientOptions }) : null;
 try {
+  if (process.env.ADMIN_PASSWORD === "replace-with-a-unique-password-at-least-16-characters") {
+    throw new Error("ADMIN_PASSWORD is still the public sample value. Choose your own.");
+  }
   if (process.env.ADMIN_PASSWORD && process.env.ADMIN_PASSWORD.length < 16) {
     throw new Error("ADMIN_PASSWORD must be at least 16 characters for a public deployment.");
   }
@@ -59,7 +62,7 @@ app.use((req, res, next) => {
   if (req.path.startsWith("/api/")) res.setHeader("Cache-Control", "no-store");
   next();
 });
-app.use(express.json({ limit: "64kb", strict: true }));
+app.use(express.json({ limit: "256kb", strict: true }));
 
 function cookieOptions(maxAge) {
   return [`${COOKIE}=`, `Path=/`, `HttpOnly`, `SameSite=Lax`, ...(IS_PROD ? ["Secure"] : []), ...(maxAge ? [`Max-Age=${Math.floor(maxAge / 1000)}`] : ["Max-Age=0"]), "Priority=High"].join("; ");
@@ -126,6 +129,9 @@ app.post("/api/chat", auth, async (req, res) => {
   if (!takeRateLimit(`chat-user:${userId}`, 20, 60 * 1000) || !takeRateLimit(`chat-ip:${req.ip}`, 60, 60 * 1000)) {
     return res.status(429).json({ error: "Request limit reached. Please wait a minute." });
   }
+  const { message, provider = "openai", history, mode } = req.body || {};
+  if (typeof message !== "string" || !message.trim()) return res.status(400).json({ error: "Enter a message." });
+  if (message.length > 12000) return res.status(400).json({ error: "Message is too long." });
   const active = activeRequests.get(userId) || 0;
   if (active >= 2) return res.status(429).json({ error: "You already have two requests running. Wait for one to finish." });
   if (!consumeDailyQuota(userId, DAILY_LIMIT)) return res.status(429).json({ error: "You've reached today's request limit. Try again tomorrow." });
@@ -133,7 +139,6 @@ app.post("/api/chat", auth, async (req, res) => {
   const controller = new AbortController();
   res.on("close", () => { if (!res.writableEnded) controller.abort(); });
   try {
-    const { message, provider = "openai", history, mode } = req.body || {};
     const reply = await runTheo({ message, provider, history, mode, openai, anthropic, groq, signal: controller.signal });
     res.json({ assistant: THEO_IDENTITY.name, provider, reply });
   } catch (error) {

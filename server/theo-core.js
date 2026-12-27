@@ -42,7 +42,8 @@ export const MODES = {
 };
 
 const MAX_ITEM = 12000;
-const MAX_ITEMS = 20;
+const MAX_ITEMS = 12;
+const MAX_HISTORY_CHARS = 24000;
 const MAX_OUTPUT = 16000; // covers the model's thinking AND the visible reply
 
 export class TheoError extends Error {
@@ -53,17 +54,27 @@ export class TheoError extends Error {
 }
 
 export function cleanHistory(history) {
-  const items = (Array.isArray(history) ? history : [])
-    .filter(item =>
-      item &&
-      ["user", "assistant"].includes(item.role) &&
-      typeof item.content === "string" &&
-      item.content.trim()
-    )
-    .slice(-MAX_ITEMS)
-    .map(item => ({ role: item.role, content: item.content.slice(0, MAX_ITEM) }));
+  const source = (Array.isArray(history) ? history : [])
+    .filter(item => item && ["user", "assistant"].includes(item.role)
+      && typeof item.content === "string" && item.content.trim())
+    .slice(-MAX_ITEMS * 2);
 
-  // A conversation must begin with the user.
+  // Keep history bounded independently of the request-body limit. Merge adjacent
+  // roles so malformed client history cannot create invalid provider transcripts.
+  const items = [];
+  let remaining = MAX_HISTORY_CHARS;
+  for (const item of source.reverse()) {
+    if (remaining <= 0 || items.length >= MAX_ITEMS) break;
+    const content = item.content.trim().slice(-Math.min(MAX_ITEM, remaining));
+    if (!content) continue;
+    remaining -= content.length;
+    const last = items[items.length - 1];
+    if (last && last.role === item.role) last.content = `${content}\n\n${last.content}`;
+    else items.push({ role: item.role, content });
+  }
+  items.reverse();
+
+  // Provider conversations must begin with a user message.
   while (items.length && items[0].role !== "user") items.shift();
   return items;
 }
@@ -81,7 +92,10 @@ export async function runTheo({
 
   const focus = Object.hasOwn(MODES, mode) ? MODES[mode] : "";
   const system = THEO_IDENTITY.systemPrompt + focus;
-  const messages = [...cleanHistory(history), { role: "user", content: message }];
+  const historyMessages = cleanHistory(history);
+  const messages = historyMessages.map(item => ({ ...item }));
+  if (messages.at(-1)?.role === "user") messages[messages.length - 1].content += `\n\n${message}`;
+  else messages.push({ role: "user", content: message });
 
   if (provider === "groq") {
     if (!groq) throw new TheoError("Groq is not configured.", 503);
@@ -89,19 +103,18 @@ export async function runTheo({
     // Groq's free plan allows few tokens per minute, so send less history.
     let room = 8000;
     const recent = [];
-    for (const item of cleanHistory(history).reverse()) {
+    for (const item of historyMessages.slice().reverse()) {
+      if (item.content.length > room) break;
       room -= item.content.length;
-      if (room < 0) break;
       recent.unshift(item);
     }
 
+    const groqMessages = recent.map(item => ({ ...item }));
+    if (groqMessages.at(-1)?.role === "user") groqMessages[groqMessages.length - 1].content += `\n\n${message}`;
+    else groqMessages.push({ role: "user", content: message });
     const result = await groq.chat.completions.create({
       model: process.env.GROQ_MODEL || "openai/gpt-oss-120b",
-      messages: [
-        { role: "system", content: system },
-        ...cleanHistory(recent),
-        { role: "user", content: message }
-      ],
+      messages: [{ role: "system", content: system }, ...groqMessages],
       max_completion_tokens: 3000,
       reasoning_effort: "low"
     }, { signal });
