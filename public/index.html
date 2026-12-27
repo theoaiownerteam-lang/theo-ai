@@ -10,7 +10,22 @@
 </head>
 
 <body>
-<div class="app">
+<section class="auth-screen" id="authScreen">
+  <div class="auth-card">
+    <div class="logo">T</div>
+    <div class="eyebrow">THEO INTELLIGENCE SYSTEM</div>
+    <h1 id="authTitle">Sign in to THEO</h1>
+    <p id="authDescription">Your account keeps your workspace protected.</p>
+    <form id="authForm">
+      <label>Email address<input id="authEmail" type="email" autocomplete="username" required maxlength="254"></label>
+      <label>Password<input id="authPassword" type="password" autocomplete="current-password" required minlength="12" maxlength="200"></label>
+      <button type="submit" id="authSubmit">Sign in</button>
+    </form>
+    <p class="auth-error" id="authError" role="alert"></p>
+    <button type="button" class="auth-switch" id="authSwitch">Create an account</button>
+  </div>
+</section>
+<div class="app" id="appShell" hidden>
 
   <aside class="sidebar">
     <div class="brand">
@@ -49,13 +64,15 @@
       <div class="settings" id="settings" hidden>
         <label>AI provider
           <select id="provider">
-            <option value="openai">OpenAI</option>
+            <option value="groq">Groq (free plan)</option><option value="openai">OpenAI</option>
             <option value="anthropic">Claude</option>
           </select>
         </label>
-        <label>Access token (only if your server requires one)
-          <input id="token" type="password" autocomplete="off">
-        </label>
+        <div class="account-row"><span id="accountEmail"></span><button type="button" class="ghost" id="logoutButton">Sign out</button></div>
+        <section id="adminPanel" hidden>
+          <h3>Admin · User management</h3>
+          <div id="adminUsers" class="admin-users"></div>
+        </section>
       </div>
 
       <div id="intro">

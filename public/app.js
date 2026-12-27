@@ -12,10 +12,78 @@ const save = (key, value) => {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
 };
 
-let history = load("theo-history", []);
-if (!Array.isArray(history)) history = [];
+let history = [];
 let mode = "overview";
-let pending = null; // AbortController of the running request
+let pending = null;
+let currentUser = null;
+let registerMode = false;
+
+const authScreen = $("authScreen");
+const appShell = $("appShell");
+function showAuth() {
+  authScreen.hidden = false; appShell.hidden = true;
+  $("authTitle").textContent = registerMode ? "Create your account" : "Sign in to THEO";
+  $("authDescription").textContent = registerMode ? "Create a secure account to start using THEO." : "Your account keeps your workspace protected.";
+  $("authSubmit").textContent = registerMode ? "Create account" : "Sign in";
+  $("authSwitch").textContent = registerMode ? "Already have an account? Sign in" : "Create an account";
+  $("authPassword").autocomplete = registerMode ? "new-password" : "current-password";
+}
+async function initializeApp() {
+  const response = await fetch("/api/auth/me");
+  if (!response.ok) { showAuth(); return; }
+  const data = await response.json();
+  currentUser = data.user;
+  history = load(`theo-history-${currentUser.id}`, []);
+  if (!Array.isArray(history)) history = [];
+  render();
+  authScreen.hidden = true; appShell.hidden = false;
+  $("accountEmail").textContent = `${currentUser.email} · ${currentUser.role}`;
+  $("adminPanel").hidden = currentUser.role !== "admin";
+  await checkHealth();
+  if (currentUser.role === "admin") loadAdminUsers();
+}
+$("authSwitch").onclick = () => { registerMode = !registerMode; $("authError").textContent = ""; showAuth(); };
+$("authForm").onsubmit = async event => {
+  event.preventDefault();
+  const submit = $("authSubmit"); submit.disabled = true; $("authError").textContent = "";
+  try {
+    const response = await fetch(registerMode ? "/api/auth/register" : "/api/auth/login", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: $("authEmail").value, password: $("authPassword").value })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "Authentication failed.");
+    $("authPassword").value = ""; await initializeApp();
+  } catch (error) { $("authError").textContent = error.message; }
+  finally { submit.disabled = false; }
+};
+$("logoutButton").onclick = async () => {
+  await fetch("/api/auth/logout", { method: "POST" });
+  currentUser = null; history = []; render(); showAuth();
+};
+async function loadAdminUsers() {
+  try {
+    const response = await fetch("/api/admin/users");
+    if (!response.ok) return;
+    const { users } = await response.json();
+    const host = $("adminUsers"); host.replaceChildren();
+    users.forEach(user => {
+      const row = document.createElement("div"); row.className = "admin-user";
+      const label = document.createElement("span"); label.textContent = `${user.email} · ${user.role}${user.disabled ? " · disabled" : ""}`;
+      row.append(label);
+      if (user.role !== "admin") {
+        const action = document.createElement("button"); action.type = "button"; action.className = "ghost";
+        action.textContent = user.disabled ? "Enable" : "Disable";
+        action.onclick = async () => {
+          const result = await fetch(`/api/admin/users/${encodeURIComponent(user.id)}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ disabled: !user.disabled }) });
+          if (result.ok) loadAdminUsers();
+        };
+        row.append(action);
+      }
+      host.append(row);
+    });
+  } catch {}
+}
 
 function addTurn(role, text) {
   const turn = document.createElement("div");
@@ -69,12 +137,6 @@ async function sendMessage() {
 
   try {
     const headers = { "Content-Type": "application/json" };
-    const token = $("token").value.trim();
-    if (token) {
-      if (!/^[\x21-\x7e]+$/.test(token)) throw new Error("The access token may only use plain letters, numbers and symbols.");
-      headers["x-theo-token"] = token;
-    }
-
     const result = await fetch("/api/chat", {
       method: "POST",
       headers,
@@ -88,6 +150,7 @@ async function sendMessage() {
     });
 
     const data = await result.json().catch(() => ({}));
+    if (result.status === 401) { showAuth(); throw new Error("Your session expired. Please sign in again."); }
     if (!result.ok) throw new Error(data.error || `Request failed (${result.status}).`);
     if (!data.reply) throw new Error("No response received.");
 
@@ -96,7 +159,7 @@ async function sendMessage() {
       { role: "assistant", content: data.reply }
     );
     history = history.slice(-40);
-    save("theo-history", history);
+    save(`theo-history-${currentUser.id}`, history);
     render();
     thread.lastElementChild.scrollIntoView({ block: "start" });
   } catch (error) {
@@ -164,12 +227,11 @@ $("settingsButton").onclick = () => {
 $("newButton").onclick = () => {
   if (pending || (history.length && !confirm("Delete this conversation?"))) return;
   history = [];
-  save("theo-history", history);
+  save(`theo-history-${currentUser.id}`, history);
   render();
   input.focus();
 };
 
-$("token").value = ""; // Access token stays in page memory; never persist credentials.
 $("provider").onchange = () => save("theo-provider", $("provider").value);
 
 async function checkHealth() {
@@ -183,7 +245,6 @@ async function checkHealth() {
     }
     $("statusText").textContent = ready.length ? "Core online" : "No API key configured";
     $("status").classList.toggle("status-off", !ready.length);
-    if (data.authRequired && !$("token").value) $("settings").hidden = false;
   } catch {
     $("statusText").textContent = "Server offline";
     $("status").classList.add("status-off");
@@ -191,4 +252,4 @@ async function checkHealth() {
 }
 
 render();
-checkHealth();
+initializeApp().catch(() => showAuth());
