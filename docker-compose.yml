@@ -2,8 +2,15 @@ services:
   theo-ai:
     build: .
     image: theo-ai:latest
-    container_name: theo-ai
     restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     env_file:
       - .env
     environment:
@@ -11,8 +18,9 @@ services:
       HOST: 0.0.0.0
       PORT: 3001
       THEO_DB_PATH: /data/theo.sqlite
-    ports:
-      - "3001:3001"
+      TRUST_PROXY: "1"
+    expose:
+      - "3001"
     volumes:
       - theo-data:/data
     healthcheck:
@@ -21,5 +29,25 @@ services:
       timeout: 5s
       retries: 3
       start_period: 20s
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      theo-ai:
+        condition: service_healthy
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env to your domain name}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
 volumes:
   theo-data:
+  caddy-data:
+  caddy-config:

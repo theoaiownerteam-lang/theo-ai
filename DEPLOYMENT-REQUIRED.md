@@ -1,27 +1,32 @@
-# THEO AI — final launch requirements
+# THEO AI — operator launch checklist
 
-This archive contains the application source, starter legal pages, Docker configuration, and automated tests. It is **not possible to complete a real public launch from the source archive alone**. The operator must supply the following account-specific information and authorize the external actions.
+The source package is configured for a single-server Docker deployment with Caddy handling HTTPS. It cannot complete account-specific or external setup without the operator.
 
-## Required before public launch
+## Must be supplied by the operator
 
-1. **AI provider** — create a provider API key (Groq, OpenAI, or Anthropic), set it in the host's secret/environment settings, and set the matching model ID. Never commit `.env` or API keys.
-2. **Administrator** — choose a dedicated admin email and generate a unique password of at least 16 characters. Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` as host secrets. Do not reuse a personal or previously exposed password.
-3. **Legal operator details** — replace every bracketed placeholder in `public/privacy.html` and `public/terms.html` with the real operator/legal name, privacy contact, operating jurisdiction, and any service-specific terms. Have the pages reviewed for the jurisdictions where the service will be offered. Do not publish with placeholders.
-4. **Hosting and domain** — choose a hosting account, attach persistent storage at `/data`, configure HTTPS and a domain, and set `THEO_DB_PATH=/data/theo.sqlite`. The app cannot create these external accounts or choose a domain on the operator's behalf.
-5. **Backups and operations** — configure encrypted database backups, restore testing, monitoring, provider spending limits, and a process for security updates and account/data deletion requests.
-6. **Dependency lockfile** — run `npm install --package-lock-only` in a network-enabled environment, review the generated `package-lock.json`, commit it, then deploy using `npm ci`. The build environment used to prepare this archive could not reach the package registry, so a valid lockfile is intentionally not fabricated.
-7. **Production acceptance test** — deploy to a staging URL first. Verify registration, login/logout, admin bootstrap, each enabled provider, daily quota, rate limiting, HTTPS cookies, restart persistence, backups, and privacy/terms links before opening registration to the public.
+1. A Linux VPS/server and a domain name. Configure DNS to point the domain to the server and allow inbound ports 80/443.
+2. `DOMAIN` in `.env` (domain only, no URL scheme).
+3. A new admin email and unique password of at least 16 characters in `.env`. Do not reuse a password shared in chat or used elsewhere.
+4. At least one working AI provider key. Set the matching model ID where required. Keep secrets only in `.env` on the server; never commit it.
+5. Real operator name, privacy/support contact, operating jurisdiction, and governing-law details in `public/privacy.html` and `public/terms.html`. Have the legal pages reviewed for the regions where the service will be offered. Do not publish with bracketed placeholders.
+6. Encrypted backups, monitoring, provider spending limits, and an account/data deletion process.
+7. Generate and commit `package-lock.json` with `npm install` on an internet-connected development machine. The current container cannot reach the npm registry, so a trustworthy lockfile could not be generated here.
 
-## Local Docker deployment
+## Launch commands
 
-1. Copy `.env.example` to `.env` and fill in strong, unique values. Configure at least one AI provider and its model.
-2. Replace the legal placeholders before exposing the service.
-3. Run `docker compose up --build -d`.
-4. Check `https://YOUR-DOMAIN/api/health` after configuring a reverse proxy with HTTPS. Do not expose the app publicly over plain HTTP.
-5. Back up the Docker volume `theo-data` regularly and test restoration.
+```sh
+cp .env.example .env
+# Edit .env with the real domain, admin credentials, and provider key/model.
+npm run preflight
+docker compose up --build -d
+docker compose ps
+```
+
+Check `https://YOUR_DOMAIN/api/health`. Caddy automatically provisions and renews HTTPS certificates when DNS and firewall requirements are met. The app service is internal to the Compose network; Caddy is the only service exposing public web ports.
 
 ## Important limits
 
-- SQLite and the in-app rate limits are designed for a single app instance with one persistent database volume. Do not horizontally scale this configuration.
-- The health endpoint reports application/provider configuration, not successful inference or provider account credits.
-- Automated tests passing does not constitute a penetration test, legal review, or live deployment verification.
+- This is a single-instance SQLite deployment. Do not horizontally scale it or run multiple app containers against separate local databases.
+- The health endpoint checks application status and provider configuration only; it does not verify provider credits or successful model inference.
+- Automated tests do not replace security testing, legal review, or production acceptance testing.
+- A VPS, domain, and AI provider account may involve costs; no source package can make those external services free or provision them without authorization.
