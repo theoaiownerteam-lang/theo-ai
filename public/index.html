@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
+<meta name="theme-color" content="#0b1019">
+<title>THEO — Intelligence Platform</title>
+
+<link rel="stylesheet" href="/styles.css">
+</head>
+
+<body>
+<div class="app">
+
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">T</div>
+      <div>
+        <div class="brand-name">THEO</div>
+        <div class="small">INTELLIGENCE SYSTEM</div>
+      </div>
+    </div>
+
+    <div class="section-label">WORKSPACE</div>
+    <button type="button" class="nav active" data-mode="overview">◈ Overview</button>
+    <button type="button" class="nav" data-mode="conversations">⌘ Conversations</button>
+    <button type="button" class="nav" data-mode="research">◇ Research</button>
+    <button type="button" class="nav" data-mode="development">⌘ Development</button>
+    <button type="button" class="nav" data-mode="agent">◎ Agent workspace</button>
+
+    <div class="section-label">SYSTEM</div>
+    <button type="button" class="nav" id="settingsButton">⚙ Settings</button>
+
+    <div class="sidebar-status" id="status">
+      <div><span class="dot"></span><span id="statusText">Connecting…</span></div>
+      <p>THEO Core · Version 0.1.0</p>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button type="button" class="ghost" id="menuButton" aria-label="Menu" aria-expanded="false">☰</button>
+      <div class="topbar-label" id="crumb">THEO / Overview</div>
+      <div class="version">CORE 0.1.0</div>
+      <button type="button" class="ghost" id="newButton">New chat</button>
+    </header>
+
+    <section class="workspace">
+      <div class="settings" id="settings" hidden>
+        <label>AI provider
+          <select id="provider">
+            <option value="openai">OpenAI</option>
+            <option value="anthropic">Claude</option>
+          </select>
+        </label>
+        <label>Access token (only if your server requires one)
+          <input id="token" type="password" autocomplete="off">
+        </label>
+      </div>
+
+      <div id="intro">
+      <div class="eyebrow">INDEPENDENT INTELLIGENCE PLATFORM</div>
+
+      <h1>Think beyond<br>the ordinary.</h1>
+
+      <p class="description">
+        Welcome to THEO. A unified intelligence workspace
+        designed for reasoning, research, development and
+        intelligent task orchestration.
+      </p>
+
+      <div class="modules">
+        <div class="module">
+          <div class="module-icon">◈</div>
+          <h3>Reasoning</h3>
+          <p>Analyze problems and develop structured solutions.</p>
+        </div>
+
+        <div class="module">
+          <div class="module-icon">◎</div>
+          <h3>Research</h3>
+          <p>Explore questions and investigate information.</p>
+        </div>
+
+        <div class="module">
+          <div class="module-icon">⌘</div>
+          <h3>Development</h3>
+          <p>Work with code, technical ideas and projects.</p>
+        </div>
+
+        <div class="module">
+          <div class="module-icon">◇</div>
+          <h3>Agent systems</h3>
+          <p>Plan tasks and prepare controlled workflows.</p>
+        </div>
+      </div>
+
+      </div>
+
+      <div class="thread" id="thread" aria-live="polite"></div>
+
+      <div class="composer">
+        <textarea id="message" maxlength="12000" aria-label="Message"
+          placeholder="Describe what you want THEO to think about..."></textarea>
+
+        <div class="composer-bottom">
+          <span class="hint">THEO CORE · TECHNICAL MODE</span>
+          <button type="button" id="sendButton">Initialize →</button>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      THEO INTELLIGENCE SYSTEM · INDEPENDENT ORCHESTRATION
+    </footer>
+  </main>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>
