@@ -22,4 +22,11 @@ test('a later bootstrap cannot promote or alter another account', () => {
   assert.equal(auth.verifyPassword('member@example.com', 'attacker-password-that-is-long'), null);
 });
 
+test('daily quota never allows more than the configured number of requests', () => {
+  const user = auth.createUser('quota@example.com', 'a-separate-long-test-password');
+  assert.equal(auth.consumeDailyQuota(user.id, 2), true);
+  assert.equal(auth.consumeDailyQuota(user.id, 2), true);
+  assert.equal(auth.consumeDailyQuota(user.id, 2), false);
+});
+
 test.after(() => rmSync(temp, { recursive: true, force: true }));
