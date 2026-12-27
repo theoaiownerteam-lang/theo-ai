@@ -12,6 +12,7 @@ THEO is a responsive AI workspace with a Node.js API server. This release keeps 
 - Per-user daily quota, per-user and per-IP rate limits, and two concurrent chats per account.
 - Groq, OpenAI, and Anthropic provider support. Provider API keys remain server-side.
 - Security headers, same-origin request checks, production Secure cookies, and API no-store headers.
+- Starter privacy and terms pages at `/privacy.html` and `/terms.html` (must be customized before launch).
 
 ## Requirements
 
@@ -48,6 +49,12 @@ The first administrator is created before the HTTP server starts accepting traff
 ## Tests
 
 Run `npm test` to check the first-admin bootstrap and verify that subsequent startup cannot promote or overwrite an existing regular account.
+
+## Before public launch
+
+- Replace every bracketed placeholder in `public/privacy.html` and `public/terms.html` with accurate operator details and have the documents reviewed for your jurisdictions. These templates are not legal advice.
+- Confirm actual provider data retention/training settings and hosting log retention; update the privacy notice to match.
+- Generate and commit `package-lock.json` from a network-enabled build environment, then use `npm ci` for repeatable installs. A lockfile is not included in this archive because the package registry was unavailable in this build environment.
 
 ## Important operational notes
 
