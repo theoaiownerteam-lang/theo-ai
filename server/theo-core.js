@@ -70,7 +70,7 @@ export function cleanHistory(history) {
 
 export async function runTheo({
   provider, message, history = [], mode = "overview",
-  openai, anthropic, signal
+  openai, anthropic, groq, signal
 }) {
   if (typeof message !== "string" || !message.trim()) {
     throw new TheoError("Enter a message.", 400);
@@ -82,6 +82,33 @@ export async function runTheo({
   const focus = Object.hasOwn(MODES, mode) ? MODES[mode] : "";
   const system = THEO_IDENTITY.systemPrompt + focus;
   const messages = [...cleanHistory(history), { role: "user", content: message }];
+
+  if (provider === "groq") {
+    if (!groq) throw new TheoError("Groq is not configured.", 503);
+
+    // Groq's free plan allows few tokens per minute, so send less history.
+    let room = 8000;
+    const recent = [];
+    for (const item of cleanHistory(history).reverse()) {
+      room -= item.content.length;
+      if (room < 0) break;
+      recent.unshift(item);
+    }
+
+    const result = await groq.chat.completions.create({
+      model: process.env.GROQ_MODEL || "openai/gpt-oss-120b",
+      messages: [
+        { role: "system", content: system },
+        ...cleanHistory(recent),
+        { role: "user", content: message }
+      ],
+      max_completion_tokens: 3000,
+      reasoning_effort: "low"
+    }, { signal });
+
+    const choice = result.choices[0];
+    return finish(choice.message.content, choice.finish_reason === "length");
+  }
 
   if (provider === "openai") {
     if (!openai) throw new TheoError("OpenAI is not configured.", 503);
