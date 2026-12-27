@@ -1,31 +1,58 @@
-# THEO AI
+# THEO AI — Public release package
 
-THEO is a responsive web interface with a Node.js API server. It can connect to OpenAI's Responses API or Anthropic's Messages API. It does not include its own foundation model, web search, or external agent tools yet.
+THEO is a responsive AI workspace with a Node.js API server. This release keeps the existing interface and user-facing features while adding public-deployment safeguards.
 
-## Deployment
+## Included features
 
-- Set the project/root directory to the folder containing this `package.json`.
-- Use Node.js 20 or newer.
-- Install dependencies with `npm install` (or your host's equivalent).
-- Start with `npm start`; this runs `node server/index.js`.
-- The server serves the frontend from `public/` and exposes `/api/health` and `/api/chat`.
+- Public email/password registration and sign-in.
+- Password hashing with Node.js `scrypt`; random, HttpOnly, SameSite session cookies.
+- SQLite-backed users, sessions, usage counters, and request-rate windows.
+- One-time first administrator creation from environment variables.
+- Admin dashboard to view accounts and disable/enable regular users.
+- Per-user daily quota, per-user and per-IP rate limits, and two concurrent chats per account.
+- Groq, OpenAI, and Anthropic provider support. Provider API keys remain server-side.
+- Security headers, same-origin request checks, production Secure cookies, and API no-store headers.
 
-## Environment variables
+## Requirements
 
-Copy `.env.example` to `.env` locally, or enter values in your hosting provider's environment settings. Never commit `.env` or put API keys in browser code.
+- Node.js 22.16 or newer.
+- A persistent writable disk for the SQLite database.
+- At least one AI provider API key and a model supported by that provider.
 
-- `HOST`: defaults to `0.0.0.0` for hosting. Public binding requires `THEO_ACCESS_TOKEN`.
-- `THEO_ACCESS_TOKEN`: create a long, unique secret and enter it in THEO Settings. The browser keeps it only in page memory, not local storage.
-- `OPENAI_API_KEY` + `OPENAI_MODEL`: both required to enable OpenAI; choose a model ID available to your account.
-- `ANTHROPIC_API_KEY` + `ANTHROPIC_MODEL`: both required to enable Claude; choose a model ID available to your account.
-- `PORT`: usually supplied automatically by hosting platforms.
-- `TRUST_PROXY`: set to `1` only behind one trusted reverse proxy.
-- `CORS_ORIGIN`: optional, only needed if the frontend is on a separate origin.
+## Run locally
 
-## Local use
+1. Copy `.env.example` to `.env`.
+2. For local development, set `NODE_ENV=development`, `HOST=127.0.0.1`, and `THEO_DB_PATH=./data/theo.sqlite`.
+3. Set a new `ADMIN_EMAIL` and a unique `ADMIN_PASSWORD` (at least 16 characters).
+4. Set `GROQ_API_KEY` (and optionally `GROQ_MODEL`), or configure a supported OpenAI or Anthropic key/model pair.
+5. Run `npm install` and `npm start`.
+6. Open `http://127.0.0.1:3001`. The first administrator is created automatically; visitors can register their own accounts.
 
-For local-only use, set `HOST=127.0.0.1`, configure one provider's API key and model ID, run `npm install`, then `npm start`. Open `http://localhost:3001`.
+## Public deployment
 
-## Security
+1. Deploy this directory or build the included Dockerfile.
+2. Configure `NODE_ENV=production`, `HOST=0.0.0.0`, and `PORT` as required by your host.
+3. Set `ADMIN_EMAIL` and a unique `ADMIN_PASSWORD` of at least 16 characters as deployment secrets before the first start.
+4. Set at least one provider key and its model configuration as deployment secrets. Never put real keys in frontend files or commit `.env`.
+5. Mount a persistent writable volume at `/data` and set `THEO_DB_PATH=/data/theo.sqlite`.
+6. Enable HTTPS at the hosting platform or trusted reverse proxy. Production cookies use the `Secure` attribute and HSTS is enabled.
+7. Set `TRUST_PROXY=1` only when exactly one trusted reverse proxy sits directly in front of this app. Leave it unset otherwise.
+8. Set `THEO_DAILY_REQUEST_LIMIT` to the daily request allowance per account (default 100).
+9. Keep one app instance using one shared SQLite file. For horizontal scaling, migrate the database and rate limiting to managed shared services.
+10. Configure automated database backups, log monitoring, provider billing limits, and an operational contact before inviting users.
 
-Keep API keys and `.env` on the server. Use HTTPS for public deployments. Do not share your access token. The built-in rate limiter is in-memory and resets when the server restarts; production or multi-instance deployments should use a managed rate limiter.
+### First administrator safety
+
+The first administrator is created before the HTTP server starts accepting traffic. On later restarts, an existing administrator is left unchanged. A regular account is never automatically promoted just because its email matches `ADMIN_EMAIL`. If the configured email is already registered as a regular account and no administrator exists, startup stops with an explicit error. Use an unused administrator email or perform a deliberate, authenticated database migration; do not make a public registration endpoint capable of granting admin privileges.
+
+## Tests
+
+Run `npm test` to check the first-admin bootstrap and verify that subsequent startup cannot promote or overwrite an existing regular account.
+
+## Important operational notes
+
+- Public registration is enabled. Accounts are ordinary users by default; only the first configured account receives administrator privileges.
+- Chat history remains in each user's browser local storage; it is not synced to the server or visible in the admin dashboard. Users should avoid entering sensitive information on shared devices.
+- SQLite storage and rate limiting are intended for one app instance. Do not run multiple instances against independent local disks.
+- Keep provider keys private, rotate any key that may have been exposed, and set provider-side spending/rate limits.
+- This package is prepared for deployment, not a guarantee of security. Verify the hosting configuration, backups, monitoring, privacy notice, and applicable legal requirements before public launch.
