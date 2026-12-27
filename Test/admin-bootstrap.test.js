@@ -12,6 +12,8 @@ test('first configured administrator is created', () => {
   const result = auth.bootstrapAdmin('owner@example.com', 'a-very-long-test-password');
   assert.equal(result.created, true);
   assert.equal(auth.verifyPassword('owner@example.com', 'a-very-long-test-password').role, 'admin');
+  assert.equal(auth.verifyPassword('owner@example.com', 'x'.repeat(201)), null);
+  assert.equal(auth.verifyPassword('not-an-email', 'a-very-long-test-password'), null);
 });
 
 test('a later bootstrap cannot promote or alter another account', () => {
